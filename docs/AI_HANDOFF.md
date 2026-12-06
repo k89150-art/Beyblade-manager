@@ -35,6 +35,28 @@
 
 ## 最新紀錄
 
+### 2026-12-06 — Claude Code（DOC-01：專案文件基準同步）
+
+- 任務：專案改為專案模式長期維護。新 ChatGPT 主審完成交接審查，接手驗收 **PASS**；Claude Code 先做唯讀接手盤點，結果 **PASS**。DOC-01 只授權同步四份文件（`README.md`、`docs/PROJECT_ARCHITECTURE.md`、`docs/PROJECT_DECISIONS.md`、本檔）。
+- 接手基準（2026-12-06 實測）：工作目錄 `C:\Projects\Beyblade-manager`；`main`＝`origin/main`＝`6f7f54b`（`git ls-remote` 確認）；工作樹乾淨、無 stash、只有一個 worktree、無同步衝突副本。正式功能程式 `97ced93`（v1.18.1，`SITE_VERSION` v1.18.1），之後只有文件 commit `9d8bad4`、`6f7f54b`；Pages（legacy，`main` 根目錄）最新建置 `6f7f54b` built。線上 `site-menu.js`、`script.js`、`tournament.js`、`tournament-sync.js`、`collection-sync.js` 與 Git blob 一致。收藏儲存版本 5B、賽事儲存版本 4B-1。
+- 本次文件同步：
+  - `README.md`：「18 個測試檔」改為 23 個。
+  - `PROJECT_ARCHITECTURE.md`：核對日期與 Git 基準（區分功能 commit `97ced93` 與最新文件 commit `6f7f54b`）；§6 測試指令補齊為 23 檔；補上 2026-11-25 兩份備份與 v1.15.0～v1.17.0、v1.18.1 略過備份為單次例外；註明 `assembly-rules.js?v=20261123-phase7r` 經核對仍是現行字串（未改）。
+  - `PROJECT_DECISIONS.md`：更正 D-016（已 push 並部署）、D-018（F-04 已部署；快取字串區分 Phase 5B 當時與目前 v1.18.1）、D-021（7-2a 已隨 v1.11.0 部署）、D-025（實機驗收 9/9 PASS）的現行狀態描述。D-015、D-017 帶日期的唯讀確認紀錄屬歷史證據，保留原文。未新增或改寫任何決策。
+- 實際驗證範圍：唯讀盤點時 Node 23 檔 499/499 PASS；寫入計數（收藏端 `saveData(` 17／`runTransaction(` 1／`setDoc`·`updateDoc`·`deleteDoc` 0；賽事端 `runTransaction(` 1／`submitTournamentOperation(` 11／`createTournamentOperation(` 10／其餘 0）與 `collection-sync.js` 整檔雜湊 `0cda868c6585949c` 符合基準；2026-11-25 兩份備份的檔案 SHA-256 在本機唯讀重算後與紀錄相符。DOC-01 本身只改 Markdown，執行 `git diff --check`。
+- 未重新執行：Emulator M01～M16、H2 E01～E16、Phase 7-2 整合回歸 505 項、validate、build、瀏覽器版面矩陣、`verify-backup.mjs`、實機驗收。這些結果沿用 2026-11-25 紀錄。
+- 環境注意：
+  - 本機 Node 為 v24.18.0，文件與 workflow 基準為 Node 20；499/499 是在 v24.18.0 上跑出的結果。
+  - 本機 `core.autocrlf=true`，有 7 個檔案的工作樹為 CRLF、Git blob 為 LF（`tournament.js`、`admin.js`、`firestore.rules`、`firebase.json`、`app-icon.svg`、兩個 workflow）。與正式網站比對雜湊時要用 Git blob（`git show HEAD:<file>`），不能直接用工作樹檔案。未修改 Git 設定，也未正規化換行。
+- 狀態：Phase 7 維持完整結案；Phase 8 未啟動；M-1～M-9 維持原狀，未開始任何一項；專案繼續處於日常維護模式。
+- ChatGPT 主審審查上述四份文件修改：PASS（文件及執行回報層級），並授權以下有限補正：
+  - D-022：核對後，原待修項（確認視窗與 `collection-sync.js` 衝突提示中的「歷史測試紀錄」）與 D-025 P3-2 的修正範圍相同；目前 `script.js`、`collection-sync.js`、`user-view.html` 已無此字樣。已在 D-022 狀態加上「已由 D-025 解決」的補註，原文與決策內容保留。
+  - 本檔歷史備份路徑：6 處 `C:BeybladeBackups␈eyblade-…`（`\b` 被轉成退格字元，`C:` 後的反斜線遺失）改回 `C:\BeybladeBackups\beyblade-…`，涉及 `20261125-042907`、`20261125-002614`（2 處）、`20261124-060036`（3 處）。依據：`C:\BeybladeBackups` 內確實有這些檔案，且本檔其他紀錄使用同一路徑格式。只修路徑格式，日期、檔名、用途、SHA-256 與驗證結果不變。
+  - 未處理：`docs/PROJECT_ARCHITECTURE.md` 的 2026-11-02 備份紀錄有同樣的退格字元路徑（既有內容），不在本次補正授權範圍，保持原文。
+- 驗證區分：本次實際驗證的只有 Git 狀態、文件 diff、寫入計數、`collection-sync.js` 雜湊、Node 499/499（唯讀盤點時）與兩份備份的檔案 SHA-256；`verify-backup.mjs` PASS、Emulator、505 項回歸、validate／build 與實機驗收都是歷史紀錄。
+- 未改：網站程式、HTML、CSS、JSON、資料、測試、受保護雜湊、版本號、快取字串、Rules、Schema、型錄、競賽統計、Git 設定；沒有讀寫正式 Firestore。正式版本維持 v1.18.1。
+- 提交前主審審查狀態：PASS。本紀錄隨 DOC-01 文件 commit 一起提交（commit SHA 與 Pages 建置結果見 `git log` 與主審結案紀錄，不在本檔預填）。
+
 ### 2026-11-25 — Claude Code（Phase 7 使用者實機驗收結案）
 
 - 使用者回報 v1.18.1 實機驗收 **9/9 PASS**（由使用者本人親自操作並回報）：電腦正式 Google 登入；原有收藏及配置資料正常；iPhone Safari 登入與底部導覽；手機詳細資訊 Sheet 及組裝器；手機賽事比分板及回合記錄；iOS PWA 顯示 v1.18.1；配置新增、修改、拆解及刪除；賽事新增、記錄回合、修改及刪除；另一台裝置重新整理後資料一致。
@@ -84,7 +106,7 @@
 ### 2026-11-25 — Claude Code（v1.18.0 正式部署與唯讀驗收，Phase 7-4 結案）
 
 - 發布前驗收（release 樹）：Node 22 檔 492/492；Phase 7-2 整合回歸 505/505；M01～M16 PASS 16／FAIL 0；H2 E01～E16 PASS 16／FAIL 0；validate PASS；build PASS（37 files）；`git diff --check` PASS。`tournament-sync.js` 逐位元組不變；T16 `0b152288040815c0`（前段 `7cbde7b9cc28e9e2`、後段 `7a5b363512fea2f9`）；賽事端 `runTransaction(` 1、`submitTournamentOperation(` 11、`setDoc`／`updateDoc`／`deleteDoc`／`onSnapshot` 0；收藏端六段核准雜湊與 `saveData(` 17、`runTransaction(` 1、`setDoc`／`updateDoc`／`deleteDoc` 0 不變；變更內容不含金鑰、UID、Email 或 Token。
-- **備份 PASS**：`C:BeybladeBackupseyblade-appData-backup-20261125-042907.json`（建立 2026-11-24T20:29:07Z，2 份文件；各文件皆含 `beybladeTable`、`partTable`、`configTable`、`historyTable`、`tournamentRecords`；`verify-backup.mjs` PASS；檔案 SHA-256 `5008011ccf3867a0b54bd31f15f6a618588bca796f1efcfcb1ef5cb536a5d2d2`；`integrity.documentsSha256` `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`）。使用者以管理員帳號執行唯讀備份工具；未還原、匯入或寫入。
+- **備份 PASS**：`C:\BeybladeBackups\beyblade-appData-backup-20261125-042907.json`（建立 2026-11-24T20:29:07Z，2 份文件；各文件皆含 `beybladeTable`、`partTable`、`configTable`、`historyTable`、`tournamentRecords`；`verify-backup.mjs` PASS；檔案 SHA-256 `5008011ccf3867a0b54bd31f15f6a618588bca796f1efcfcb1ef5cb536a5d2d2`；`integrity.documentsSha256` `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`）。使用者以管理員帳號執行唯讀備份工具；未還原、匯入或寫入。
 - 部署前：使用者確認所有裝置舊收藏頁、配置頁、賽事頁與 PWA 已關閉並授權部署；`origin/main` 仍為 `049b0e6`、工作樹乾淨、可 fast-forward。Push `049b0e6..f86490c`（`c7fef06`、`3267d10`、`696269d`、`3e00ac2`、`cad4c15`、`f86490c`），無 force push。Pages workflow run `45481409196` success，deployment `8039918758` success。
 - 正式網站唯讀驗收（未登入）：16 個檔案（含 `tournament.js`、`tournament-panel.js`、`tournament-sync.js`）與 `f86490c` 一致；7 頁在 1280 與 375 寬度版本 v1.18.0、`site-menu.js?v=20261125-v1180`、無水平溢出；賽事頁載入 `tournament.js?v=20261125-v1180` 與 `tournament-panel.js?v=20261125-v1180`，「賽事儲存版本：4B-1（交易保護）」；主頁「收藏儲存版本：5B（交易保護）」；未登入時賽事頁 1 個、主頁 6 個寫入控制項全部停用；更新紀錄最新「v1.18.0｜新版賽事記錄面板」、歷史版本 v1.2.0～v1.17.0、無即時同步／全螢幕比分板字樣；使用教學含新面板說明；Console Error 0。
 - 未驗證（正式網站）：登入後的賽事面板操作（不建立正式測試資料；已於 Emulator 真實頁面驗證）；Safari／iOS。
@@ -194,7 +216,7 @@
 ### 2026-11-25 — Claude Code（v1.15.0 正式部署與唯讀驗收）
 
 - 發布前驗收：Node 18 檔 439/439；Phase 7-2 整合回歸 505/505（release 樹）；M01～M16 PASS 16／FAIL 0；validate PASS；build PASS（36 files）；`git diff --check` PASS；核准雜湊（`getTableData` `02f67bb21e597b3e`、`applyDataToTables` `08c1de72b2266fec`、`editRow`→`rebuildRow` `3ec54b27ec414e19`、`getStockNameFromCell`→`escapeHtml` `c1230e4d43e39ba2`、`addConfig` 寫入 `da046a3d56a07519`、`checkStock` `0bed51c10a056c87`）與其餘段落不變；`saveData()` 17、`runTransaction(` 1、`setDoc`／`updateDoc`／`deleteDoc` 0。
-- 備份：**依使用者指示略過**（使用者回覆「不備份」；本輪核准允許記錄為單次例外），**不是新的 PASS 備份**。最近一份已驗證的正式備份仍為 `C:BeybladeBackupseyblade-appData-backup-20261125-002614.json`（v1.14.2 部署前，2 份文件，PASS，檔案 SHA-256 `bec5122c2c29c2260dc4577787e0402833c9e555476a87142594e55de14e38c5`）。本版只新增配置顯示層，未改資料格式、讀取與儲存流程或寫入路徑。
+- 備份：**依使用者指示略過**（使用者回覆「不備份」；本輪核准允許記錄為單次例外），**不是新的 PASS 備份**。最近一份已驗證的正式備份仍為 `C:\BeybladeBackups\beyblade-appData-backup-20261125-002614.json`（v1.14.2 部署前，2 份文件，PASS，檔案 SHA-256 `bec5122c2c29c2260dc4577787e0402833c9e555476a87142594e55de14e38c5`）。本版只新增配置顯示層，未改資料格式、讀取與儲存流程或寫入路徑。
 - 部署前：使用者確認所有裝置舊分頁與 PWA 已關閉並授權部署；`origin/main` 仍為 `4b791da`、可 fast-forward。Push `4b791da..aa1493a`（`568df18`、`cef1218`、`aa1493a`），無 force push。Pages workflow run `45453047647` success，deployment `8036157930` success。
 - 正式網站唯讀驗收（未登入）：11 頁 `site-menu.js?v=20261125-v1150`、`index.html` 載入 `script.js`／`style.css?v=20261125-phase73b`；`site-menu.js`、`script.js`、`config-view.js`、`collection-view.js`、`collection-sync.js`、`assembly-rules.js`、`style.css`、`changelog.html`、`guide.html`、`index.html` 與 `aa1493a` 一致；7 頁在 1280 與 375 寬度版本 v1.15.0、無水平溢出；主頁配置顯示層已安裝（`config-view-ready`、分頁顯示、原始表 clip）；更新紀錄最新「v1.15.0｜配置管理」、歷史版本 v1.2.0～v1.14.2；index、changelog、tournament Console Error 0。
 - 尚未驗證（正式網站）：登入後的配置清單、面板與操作（不建立正式測試資料；已於 Emulator 真實頁面驗證）；Safari／iOS、正式 `signInWithPopup`。
@@ -218,7 +240,7 @@
 ### 2026-11-25 — Claude Code（v1.14.2 正式部署與唯讀驗收）
 
 - 發布前驗收：Node 17 檔 425/425；Phase 7-2 整合回歸 505/505（release 樹再跑一次）；M01～M16 PASS 16／FAIL 0；validate PASS；build PASS（35 files）；`git diff --check` PASS；A-09 雜湊：`getTableData` 段 `02f67bb21e597b3e`、`applyDataToTables` 段 `08c1de72b2266fec`、`editRow`→`rebuildRow` `3ec54b27ec414e19`、`getStockNameFromCell`→`escapeHtml` `c1230e4d43e39ba2`（皆為核准的新雜湊），其餘 6 段不變；`addConfig` 儲存格寫入 `da046a3d56a07519`、`checkStock` `0bed51c10a056c87`；`saveData()` 17、`runTransaction(` 1、`setDoc`／`updateDoc`／`deleteDoc` 0。
-- 正式備份（部署前，使用者以管理員帳號操作既有工具，只讀取）：`C:BeybladeBackupseyblade-appData-backup-20261125-002614.json`，40,317 bytes，建立時間 2026-11-24T16:26:14.896Z，來源 `k89150-web-login`，2 份文件（summary 2），檔案 SHA-256 `bec5122c2c29c2260dc4577787e0402833c9e555476a87142594e55de14e38c5`，文件整體 SHA-256 `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`（與前幾份相同，正式資料未變）；`verify-backup.mjs` PASS。未還原、未匯入、未寫入；工具伺服器已關閉。（使用者第一次回覆「不須備份」，因核准條件規定不得略過而再次確認，使用者隨即提供上述新備份。）
+- 正式備份（部署前，使用者以管理員帳號操作既有工具，只讀取）：`C:\BeybladeBackups\beyblade-appData-backup-20261125-002614.json`，40,317 bytes，建立時間 2026-11-24T16:26:14.896Z，來源 `k89150-web-login`，2 份文件（summary 2），檔案 SHA-256 `bec5122c2c29c2260dc4577787e0402833c9e555476a87142594e55de14e38c5`，文件整體 SHA-256 `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`（與前幾份相同，正式資料未變）；`verify-backup.mjs` PASS。未還原、未匯入、未寫入；工具伺服器已關閉。（使用者第一次回覆「不須備份」，因核准條件規定不得略過而再次確認，使用者隨即提供上述新備份。）
 - 部署前：使用者確認所有裝置舊分頁與 PWA 已關閉並授權部署；`origin/main` 仍為 `f4d2546`、可 fast-forward。Push `f4d2546..4b791da`（`21a9318`、`776efa0`、`0e43f0a`、`4b791da`），無 force push。Pages workflow run `45437243154` success，deployment `8033980752` success。
 - 正式網站唯讀驗收（未登入）：11 頁 `site-menu.js?v=20261124-v1142`、`index.html` 載入 `script.js?v=20261124-phase7dc`；`site-menu.js`、`script.js`、`collection-sync.js`、`assembly-rules.js`、`collection-view.js`、`changelog.html`、`guide.html`、`index.html` 與 `4b791da` 一致；7 頁在 1280 與 375 寬度版本 v1.14.2、無水平溢出；更新紀錄最新「v1.14.2｜資料一致性修正」、歷史版本 v1.2.0～v1.14.1；index、changelog、tournament Console Error 0。
 - 尚未驗證（正式網站）：登入後的配置、零件編輯、選單等實際操作（不建立正式測試資料；已於 Emulator 真實頁面驗證）；Safari／iOS、正式 `signInWithPopup`。
@@ -286,7 +308,7 @@
 
 - 任務：ChatGPT 最終複審核准 7-2d 功能 commit 與 v1.14.0 發布；使用者授權部署。
 - 正式 commit：功能 `5a56db2`、release `17ac204`（`chore(release): prepare v1.14.0 collection detail release`），連同 `5a3edf5`（v1.13.0 部署紀錄）以 fast-forward 推送 `c22d712..17ac204`，未 force push。
-- 備份：**依使用者指示略過**（使用者回覆「不須備份」）。此與本次授權流程「應建立新的正式備份、不沿用 v1.13.0 略過的決定」的要求不同，已在部署前告知。最近一份已驗證的正式備份仍為 `C:BeybladeBackupseyblade-appData-backup-20261124-060036.json`（v1.12.0 部署前，2 份文件，PASS，檔案 SHA-256 `10b7c2896e5b3a0b00091dad2e0fd45eab5959b3089bf7449e445f30809df414`）。本版只改顯示層，未改資料格式、未新增寫入路徑。
+- 備份：**依使用者指示略過**（使用者回覆「不須備份」）。此與本次授權流程「應建立新的正式備份、不沿用 v1.13.0 略過的決定」的要求不同，已在部署前告知。最近一份已驗證的正式備份仍為 `C:\BeybladeBackups\beyblade-appData-backup-20261124-060036.json`（v1.12.0 部署前，2 份文件，PASS，檔案 SHA-256 `10b7c2896e5b3a0b00091dad2e0fd45eab5959b3089bf7449e445f30809df414`）。本版只改顯示層，未改資料格式、未新增寫入路徑。
 - Push 前：Node 367/367；整合回歸 505/505；7-2d 瀏覽器 198/198；validate PASS；build PASS（35 files）；`git diff --check` 通過；A-09 十段雜湊不變；寫入路徑 `saveData()` 17、`runTransaction(` 1、`setDoc`／`updateDoc`／`deleteDoc` 0；工作樹乾淨、遠端無新 commit、可 fast-forward；使用者確認舊分頁與 PWA 已關閉並授權部署。
 - 部署：GitHub Pages build `built`；deployment `8014738489`（`github-pages`）success；workflow run `45296028120` success。
 - 部署後唯讀驗收（未登入，內建瀏覽器）：18 個正式檔案與 commit 逐位元組相同；版本 v1.14.0；首頁載入 `script.js?v=20261124-phase72d`、`style.css?v=20261124-phase72d`、`site-menu.js?v=20261124-v1140`；1024 與 821：兩個詳細面板容器在清單右側（sticky、region）顯示「選擇一筆資料查看詳細資訊。」，遮罩隱藏，清單／卡片切換顯示；375 與 820：面板不顯示、切換不顯示，手機 sheet 樣式（`(max-width: 820px) .cv-detail.is-sheet.is-open`）已載入；搜尋、系列 chip、來源、排序、零件狀態與排序控制項存在；清單沒有內嵌操作按鈕；更新紀錄最新 v1.14.0、歷史版本 v1.2.0～v1.13.0；使用說明含點選查看詳細資訊、「刪除這顆」、操作在詳細面板，已無「按卡片的刪除」與「卡片內列出額外第 1 筆」；375／820／821／1024 無水平捲動；資源無 4xx／5xx；Console Error 0。
@@ -335,7 +357,7 @@
 
 - 任務：ChatGPT 核准 7-2c commit `9d589a9` 與 v1.13.0 發布流程；使用者授權 release commit、push、部署與唯讀驗收。
 - 正式 commit：`c22d712`（`chore(release): prepare v1.13.0 collection controls`），連同 `151b2db`（v1.12.0 部署紀錄）與 `9d589a9`（Phase 7-2c 功能）以 fast-forward 推送 `b006f16..c22d712`，未 force push。
-- 備份：**依使用者指示略過**（使用者回覆「不須備份」）。與授權流程「建立新備份並驗證」的要求不同，已在回報中說明。最近一份已驗證的正式備份為 `C:BeybladeBackupseyblade-appData-backup-20261124-060036.json`（v1.12.0 部署前，2 份文件，PASS）。本版只改顯示層，未改資料格式，未新增寫入路徑。
+- 備份：**依使用者指示略過**（使用者回覆「不須備份」）。與授權流程「建立新備份並驗證」的要求不同，已在回報中說明。最近一份已驗證的正式備份為 `C:\BeybladeBackups\beyblade-appData-backup-20261124-060036.json`（v1.12.0 部署前，2 份文件，PASS）。本版只改顯示層，未改資料格式，未新增寫入路徑。
 - Push 前：Node 359/359；7-2c 瀏覽器 222/222；7-2b 回歸 174/174（暫時修改已還原）；validate PASS；build PASS（35 files）；`git diff --check` 通過；A-09 十段雜湊不變；寫入路徑 `saveData()` 17、`runTransaction(` 1、`setDoc`／`updateDoc`／`deleteDoc` 0 不變；遠端無新 commit、可 fast-forward；使用者確認所有裝置舊分頁與 PWA 已關閉。
 - 部署：GitHub Pages build `built`；deployment `8013363988`（`github-pages`）success；workflow run `45284772235` success。
 - 部署後唯讀驗收（未登入，內建瀏覽器）：18 個正式檔案與 commit 逐位元組相同；側欄、使用說明顯示 v1.13.0；首頁載入 `script.js?v=20261124-phase72c`、`site-menu.js?v=20261124-v1130`；1024px 原裝陀螺控制項（系列 chip 全部／UX／BX／CX、來源 全部／自動帶入／手動輸入、排序 預設／型號／名稱）與清單／卡片切換顯示，預設清單，切換卡片與各篩選操作不出錯；零件狀態（全部／可用／已全用／超用）與排序（預設／名稱／可用數量）控制項顯示並可操作；375px 不顯示切換（固定卡片）、控制項顯示；更新紀錄最新 v1.13.0（5 點）、歷史版本 v1.2.0～v1.12.0；使用說明第二節 10 點含系列／來源／排序／清單卡片說明，第三節含狀態篩選；375 與 1024 無水平捲動；資源無 4xx／5xx；Console Error 0。驗收時在內建瀏覽器切換過 V3，最後已切回清單（只影響該瀏覽器的 localStorage）。
@@ -370,7 +392,7 @@
 
 - 任務：ChatGPT 核准 v1.12.0 發布準備後，使用者授權 release commit、正式備份驗證、push、GitHub Pages 部署與唯讀驗收。
 - 正式 commit：`b006f165a68a6d652ac13589cb38ac16ddd59ac9`（`chore(release): prepare v1.12.0 inventory release`），連同 `6f3f2b5`（v1.11.0 部署紀錄）與 `4267bee`（Phase 7-2b 功能）以 fast-forward 推送 `c18a33f..b006f16`，未 force push。
-- 備份：`C:BeybladeBackupseyblade-appData-backup-20261124-060036.json`（使用者以管理員帳號建立，40,317 bytes）；建立時間 2026-11-23T22:00:36.612Z（台灣 06:00:36）；來源 `k89150-web-login`、`users/{uid}/appData/main`；文件數 2（summary 2）；`verify-backup.mjs` PASS；`integrity.documentsSha256` `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`；檔案 SHA-256 `10b7c2896e5b3a0b00091dad2e0fd45eab5959b3089bf7449e445f30809df414`。未還原、未匯入、未寫入；備份工具伺服器已關閉。
+- 備份：`C:\BeybladeBackups\beyblade-appData-backup-20261124-060036.json`（使用者以管理員帳號建立，40,317 bytes）；建立時間 2026-11-23T22:00:36.612Z（台灣 06:00:36）；來源 `k89150-web-login`、`users/{uid}/appData/main`；文件數 2（summary 2）；`verify-backup.mjs` PASS；`integrity.documentsSha256` `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`；檔案 SHA-256 `10b7c2896e5b3a0b00091dad2e0fd45eab5959b3089bf7449e445f30809df414`。未還原、未匯入、未寫入；備份工具伺服器已關閉。
 - Push 前：Node 350/350；validate-site PASS；build-site PASS（35 files）；`git diff --check` 通過；工作樹乾淨；遠端無新 commit；`origin/main..HEAD` 無 Rules、Schema、型錄、競賽統計資料或交易協定變更（`competition-stats.html` 只有快取參數）；A-09 只有已核准的 deleteRow／editRow D1 差異；使用者確認所有裝置舊分頁與 PWA 已關閉。
 - 部署：GitHub Pages build `built`；deployment `8012230899`（`github-pages`）success；workflow `pages build and deployment` run `45275656136` success。
 - 部署後唯讀驗收（未登入，內建瀏覽器）：18 個正式檔案（11 頁、`site-menu.js`／`.css`、`script.js`、`collection-view.js`、`style.css`、`collection-sync.js`、`stock-catalog-names.js`）與 commit 逐位元組相同；`SITE_VERSION` v1.12.0，側欄顯示 v1.12.0；首頁載入 `script.js?v=20261124-phase72b`、`site-menu.js?v=20261124-v1120`；五個 `partsSummary*` 摘要存在、舊 id 不存在；原裝陀螺搜尋欄存在且輸入搜尋不出錯（未登入顯示「登入後會顯示你的收藏。」）；零件分頁顯示新說明與摘要；更新紀錄最新為 v1.12.0（6 點）、歷史版本 v1.2.0～v1.11.0；使用說明第三節「零件庫存」9 點、無「使用中」；375px 與 1024px 無水平捲動；資源無 4xx／5xx；Console Error 0。

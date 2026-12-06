@@ -1,6 +1,6 @@
 # 專案架構
 
-最後核對日期：2026-11-23（本機 `main` 為 `origin/main`＝`5617f4e` 之後加上 Phase 6A 的本機 commit，尚未 push）
+最後核對日期：2026-12-06（DOC-01 文件同步）。Git 基準：`main`＝`origin/main`＝`6f7f54b`（最新文件 commit：docs: close phase 7 after user acceptance testing）；正式網站功能程式為 v1.18.1 的 `97ced93`，之後只有文件 commit（`9d8bad4`、`6f7f54b`）。GitHub Pages 最近一次建置為 `6f7f54b`，網站檔案內容與 `97ced93` 相同。
 
 本文件描述目前程式碼實際狀態，不是未來藍圖。架構變更後應同步更新。
 
@@ -103,7 +103,7 @@ Phase 7-4（D-024）在賽事頁加入顯示層，不新增寫入路徑：比賽
 
 ### 組裝規則（D-019）
 
-`assembly-rules.js` 是純函式模組，由 `script.js` 以帶版本號的 import 載入（`?v=20261123-phase7r`）。`validateRatchetRules`、`shouldUseNoRatchet`、`getNoRatchetFixValue` 與配置儲存前的 `checkConfigAssemblyRules` 都改為呼叫它，依上蓋名稱與軸心代號判斷無固鎖與官方限制。規則不寫入 Firestore，也不修改既有資料。
+`assembly-rules.js` 是純函式模組，由 `script.js` 以帶版本號的 import 載入（`?v=20261123-phase7r`；2026-12-06 核對 `script.js` 仍為此字串，模組自 Phase 7-R 後未修改）。`validateRatchetRules`、`shouldUseNoRatchet`、`getNoRatchetFixValue` 與配置儲存前的 `checkConfigAssemblyRules` 都改為呼叫它，依上蓋名稱與軸心代號判斷無固鎖與官方限制。規則不寫入 Firestore，也不修改既有資料。
 
 ### 收藏型錄升級（D-015）
 
@@ -187,12 +187,13 @@ Rules 的任何變更都屬高風險操作，必須經明確批准與 Emulator�
 ### 本機檢查
 
 ```powershell
-node --test tests/catalog-name-merge.test.mjs tests/competition-statistics.test.mjs tests/help-pages.test.mjs tests/manager-ui-refresh.test.mjs tests/retirement.test.mjs
-node --test tests/data-session-safety.test.mjs tests/collection-autofill-safety.test.mjs tests/tournament-sync.test.mjs tests/tournament-page-sync.test.mjs tests/tournament-sync-regression.test.mjs tests/collection-sync.test.mjs
+node --test tests/catalog-name-merge.test.mjs tests/competition-statistics.test.mjs tests/help-pages.test.mjs tests/manager-ui-refresh.test.mjs tests/retirement.test.mjs tests/data-session-safety.test.mjs tests/collection-autofill-safety.test.mjs tests/tournament-sync.test.mjs tests/tournament-page-sync.test.mjs tests/tournament-sync-regression.test.mjs tests/collection-sync.test.mjs tests/assembly-rules.test.mjs tests/site-navigation.test.mjs tests/collection-view.test.mjs tests/collection-parts.test.mjs tests/config-assembly-wiring.test.mjs tests/data-consistency.test.mjs tests/config-view.test.mjs tests/config-assembler.test.mjs tests/config-quick-create.test.mjs tests/tournament-protection.test.mjs tests/tournament-panel.test.mjs tests/final-fixes.test.mjs
 node --experimental-vm-modules scripts/validate-site.mjs
 node scripts/build-site.mjs
 git diff --check
 ```
+
+上列 23 個測試檔是 `tests/` 內目前全部的 Node 測試，與 `AGENTS.md`、`README.md` 的指令相同（Phase 7 結案基準 499/499）。受保護雜湊與寫入計數由 `tests/tournament-protection.test.mjs`、`tests/final-fixes.test.mjs` 等測試釘選。
 
 `scripts/validate-site.mjs` 驗證 JavaScript、inline script、本機資源、JSON 與退役功能界線。`tests/helpers/` 是測試輔助模組（依 Firebase SDK 11.2.0 交易重試規則撰寫的 Firestore mock，以及執行實際 `tournament.js`、`script.js` 儲存流程的 VM harness），不屬於正式網站，也不能取代 Emulator 驗證。`scripts/build-site.mjs` 先執行驗證，再將允許的靜態資源複製到 `.site-build/`。
 
@@ -217,6 +218,11 @@ git diff --check
 ### 正式資料備份紀錄
 
 - 2026-11-02：使用者在本機備份兩份 `users/{uid}/appData/main` 文件，檔案 `C:BeybladeBackupseyblade-appData-backup-20261102-103649.json`（依交接紀錄，已通過 JSON、SHA-256 與讀回驗證）。這不是整個 Firebase 專案的備份。
+- 2026-11-23～11-24：另有數份部署前備份（`20261123-062202`、`20261124-050655`、`20261124-060036`、`20261124-181035`），細節見 `docs/AI_HANDOFF.md` 各部署紀錄。
+- 2026-11-25 00:26：`C:\BeybladeBackups\beyblade-appData-backup-20261125-002614.json`。目的：v1.14.2 部署前備份。使用者以管理員帳號執行既有唯讀備份工具，2 份文件，`verify-backup.mjs` PASS，檔案 SHA-256 `bec5122c2c29c2260dc4577787e0402833c9e555476a87142594e55de14e38c5`。
+- 2026-11-25 04:29：`C:\BeybladeBackups\beyblade-appData-backup-20261125-042907.json`。目的：v1.18.0 部署前備份。使用者以管理員帳號執行既有唯讀備份工具，2 份文件，`verify-backup.mjs` PASS，檔案 SHA-256 `5008011ccf3867a0b54bd31f15f6a618588bca796f1efcfcb1ef5cb536a5d2d2`，`integrity.documentsSha256` `4a602c7d98721c05e93d99d760dcf9c7ae67ddcb0750bdddca9576bd765524b8`。**這是目前最近一次有效的正式備份。**
+- 上述兩份 2026-11-25 備份的檔名與檔案 SHA-256 已於 2026-12-06（DOC-01）在本機以唯讀方式重新計算，與交接紀錄相符；`verify-backup.mjs` 的結果為當時紀錄，DOC-01 未重新執行。
+- v1.15.0、v1.16.0、v1.17.0、v1.18.1 發布前沒有建立新備份，均為使用者明確核准的單次例外。v1.18.1 的例外理由是該版只涉及顯示、導覽與確認文字；此例外不延伸到之後的版本，下次涉及資料的發布前必須重新備份並驗證。
 - 備份檔不在 repository 內；不得修改、覆寫或刪除。備份工具在被 Git 忽略的 `exports/firestore-backup-tool/`。
 
 ## 7. 已知架構注意事項

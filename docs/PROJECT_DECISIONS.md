@@ -131,7 +131,7 @@
 - 日期化競賽統計 JSON 必須保留在 Git 專案中；新版統計新增快照，不覆蓋或自動刪除既有歷史快照。
 - 不另建與現有 canonical 主資料及競賽統計契約互不相干的第二套統計資料庫。
 
-> 狀態：**匯入器已依此決策修正並於本機 commit**（Phase 6A，2026-11-23）：程式 `ed4fee9`；6 份被舊匯入器移除的快照（2026-08-29～10-14）以原始 Git blob 補回於 `e6adf58`。尚未 push。
+> 狀態：**匯入器已依此決策修正並於本機 commit**（Phase 6A，2026-11-23）：程式 `ed4fee9`；6 份被舊匯入器移除的快照（2026-08-29～10-14）以原始 Git blob 補回於 `e6adf58`。（2026-12-06 狀態更正：已隨 Phase 6D-2 於 2026-11-23 push 並部署，release `2c8e4a8`、Pages deployment `7986025514`。）
 
 ### 匯入規則（`scripts/import-competition-statistics.mjs`）
 
@@ -214,7 +214,7 @@
 
 ## D-018：主頁收藏資料以資料表為單位的 Transaction 與衝突檢查
 
-> 狀態：**已部署**。Phase 5B-2A／2C-1 實作於 commit `9985f1a`（2026-11-02），已在 `origin/main`；GitHub Pages 最近一次建置為 `5617f4e`（2026-11-17，只多一行文件修改）。2026-11-23 唯讀確認正式網站載入 `script.js?v=20261030-phase5b`。依交接紀錄，部署後已完成正式 Firestore 唯讀驗收。F-04（其他分頁登出時保留未儲存資料）已於本機 commit `2558b7b`，尚未部署。
+> 狀態：**已部署**。Phase 5B-2A／2C-1 實作於 commit `9985f1a`（2026-11-02），已在 `origin/main`；GitHub Pages 最近一次建置為 `5617f4e`（2026-11-17，只多一行文件修改）。2026-11-23 唯讀確認正式網站載入 `script.js?v=20261030-phase5b`。依交接紀錄，部署後已完成正式 Firestore 唯讀驗收。F-04（其他分頁登出時保留未儲存資料）實作於 commit `2558b7b`，已隨 Phase 6D-2 於 2026-11-23 部署（release `2c8e4a8`、Pages deployment `7986025514`；2026-12-06 狀態更正）。
 
 ### 規則
 
@@ -243,7 +243,7 @@
 - 管理員切換瀏覽對象（F-03）：本頁還有未確認儲存的變更（含儲存中）時先確認；取消則畫面、Session 與進行中的儲存都不變。確認切換後，進行中的儲存不會顯示「已儲存」。
 - 有未儲存變更時，登出需確認，關閉或重新整理頁面會出現瀏覽器離開提示。
 - 其他分頁登出或切換帳號（F-04，Phase 6A，2026-11-23）：`handleAuthStateChange()` 在清除畫面前，把尚未儲存的收藏資料表保留為「未儲存資料」，只存在這個分頁的記憶體（不寫 localStorage、不寫入任何帳號、Session 恢復或重新登入後都不會自動提交）。`#collectionDraftNotice` 與 alert 一定會告知使用者（不會無聲消失）。草稿綁定擁有者 UID（Phase 6C）：只有同一帳號在這個分頁重新登入（Firebase Auth 驗證）後，才會顯示內容、表名與完整 email，並可按「下載未儲存資料」存成 JSON（不含 UID）或確認後捨棄；未登入時只顯示遮罩後的 email 與份數，其他帳號登入時只知道「有另一個帳號的未儲存資料」，無法查看、下載或捨棄；捨棄只清除目前帳號自己的草稿。多次發生時保留每一份。在本頁確認登出則不保留（使用者已同意捨棄）。開啟中的編輯視窗內容只能告知無法保留。關閉頁面前若仍有未下載的資料會出現離開提示。
-- 主頁顯示「收藏儲存版本：5B（交易保護）」；`script.js?v=20261030-phase5b`、`collection-sync.js?v=20261030-phase5b`。
+- 主頁顯示「收藏儲存版本：5B（交易保護）」。Phase 5B 發布時為 `script.js?v=20261030-phase5b`、`collection-sync.js?v=20261030-phase5b`；目前（v1.18.1）為 `script.js?v=20261125-v1181`、`collection-sync.js?v=20261125-v1181`，儲存版本仍為 5B。
 - 測試：`tests/collection-sync.test.mjs`（純函式、S0–S5、邊界情況）、`tests/helpers/manager-page-harness.mjs`（以 VM 執行真實 `script.js` 儲存與 snapshot 程式，搭配 mock Firestore 模擬多裝置）。
 
 ### 已知限制
@@ -282,7 +282,7 @@
 
 ## D-021：收藏與零件分頁、原始表格＋獨立顯示層（Phase 7-2）
 
-> 狀態：**設計已定案（T1、P2、R2、V3、G2、Q1、S1、U2、D1、N2），7-2a 已在本機實作、未 commit、未部署**（2026-11-24）。規格：`design/phase7/10-phase7-2-collection-parts-review.md`（第三部分為技術補強）。
+> 狀態：**設計已定案（T1、P2、R2、V3、G2、Q1、S1、U2、D1、N2）；7-2a 已隨 v1.11.0 部署**（2026-11-24，release `c18a33f`；2026-12-06 狀態更正，原註記「7-2a 已在本機實作、未 commit、未部署」為當時狀態）。7-2b～7-2d 部署狀態見本節最後一點。規格：`design/phase7/10-phase7-2-collection-parts-review.md`（第三部分為技術補強）。
 
 - 收藏頁分為「原裝陀螺」「零件」兩個真正的分頁（T1）；`#collectionSection`、`#inventorySection` 仍是兩個分頁區段，id 不變。
 - `#beybladeTable`、`#partTable` 原始表格仍是唯一儲存來源（R2）。`getTableData()`、`collectCurrentData()`、D-018 儲存協定、D-015 型錄升級、`deleteRow`／`editRow`／`saveEditRow` 都不修改。原始表格放在分頁區段之外的 `#collectionSourceTables`，只能以 clip 方式隱藏（`.is-source-hidden`＋`inert`＋`aria-hidden`）；`display:none`、`hidden`、`visibility:hidden` 會改變 `innerText` 讀到的資料，禁止使用（K-1 驗證）。
@@ -303,7 +303,7 @@
 
 ## D-022：Phase 7-3 組裝器與配置管理
 
-> 狀態：**規格已定**（2026-11-24，使用者／ChatGPT）；7-3a 已隨 v1.14.1 部署（2026-11-24）；7-3b 已隨 v1.15.0 部署（2026-11-25，`cef1218`、release `aa1493a`、deployment `8036157930`）：原始表格 clip 隱藏、顯示層只讀、面板操作經既有入口與新鮮度檢查、純函式在 `config-view.js`；7-3c 經 ChatGPT 有條件 PASS、補測後 commit（`afb7472`，隨 v1.16.0 部署：release `2cb2f2e`、deployment `8037272446`）：Quick Editor 保留元素 id 與 `addConfig`，加上三種結構、零件槽、一體式固鎖顯示與只讀即時檢查（不取代 `addConfig`／`checkStock`／D-019），三項附帶修正（模式按鈕只限組裝器、修改中重新整理選單扣除自身、焦點回復與安全替代焦點）核准保留；7-3d 經 ChatGPT 有條件 PASS、補測後 commit（`7580719`），隨 v1.17.0 部署（release `049b0e6`、deployment `8038191756`），Phase 7-3 結案：配置面板「複製配置」與收藏面板「建立配置」只預填新增模式的組裝器，經既有新鮮度檢查，值在按下時從目前的列讀取，不猜測缺少或不明確的零件。既有確認視窗與 `collection-sync.js` 衝突提示中的「歷史測試紀錄」字樣列為待修（不修改受保護函式）。規格：`design/phase7/11-phase7-3-assembler-spec.md`。
+> 狀態：**規格已定**（2026-11-24，使用者／ChatGPT）；7-3a 已隨 v1.14.1 部署（2026-11-24）；7-3b 已隨 v1.15.0 部署（2026-11-25，`cef1218`、release `aa1493a`、deployment `8036157930`）：原始表格 clip 隱藏、顯示層只讀、面板操作經既有入口與新鮮度檢查、純函式在 `config-view.js`；7-3c 經 ChatGPT 有條件 PASS、補測後 commit（`afb7472`，隨 v1.16.0 部署：release `2cb2f2e`、deployment `8037272446`）：Quick Editor 保留元素 id 與 `addConfig`，加上三種結構、零件槽、一體式固鎖顯示與只讀即時檢查（不取代 `addConfig`／`checkStock`／D-019），三項附帶修正（模式按鈕只限組裝器、修改中重新整理選單扣除自身、焦點回復與安全替代焦點）核准保留；7-3d 經 ChatGPT 有條件 PASS、補測後 commit（`7580719`），隨 v1.17.0 部署（release `049b0e6`、deployment `8038191756`），Phase 7-3 結案：配置面板「複製配置」與收藏面板「建立配置」只預填新增模式的組裝器，經既有新鮮度檢查，值在按下時從目前的列讀取，不猜測缺少或不明確的零件。既有確認視窗與 `collection-sync.js` 衝突提示中的「歷史測試紀錄」字樣列為待修（不修改受保護函式）。（2026-12-06 狀態補註：此待修項已由 D-025 的 P3-2 解決並隨 v1.18.1 部署：確認、衝突提示、管理員檢視、說明頁統一為「拆解紀錄」，`historyTable` 資料欄位不變；`deleteRow` 確認文字與 `collection-sync.js` 顯示表名屬 D-025 核准的受保護有限例外。2026-12-06 核對 `script.js`、`collection-sync.js`、`user-view.html` 已無此字樣，只剩 `changelog.html` 的歷史版本說明。）規格：`design/phase7/11-phase7-3-assembler-spec.md`。
 
 - 沿用已核准的 A 零件槽設計與 `design/phase7/prototypes/integrated-ac/` 原型；不採用疊層組裝器。
 - 分四步：7-3a D-019 接線與配置排序；7-3b 配置顯示層（clip 隱藏原始表格、搜尋篩選排序、詳細面板與手機 sheet）；7-3c 組裝器介面；7-3d 複製配置、從收藏陀螺建立配置。
@@ -344,7 +344,7 @@
 
 ## D-025：Phase 7-FINAL 最後修正（v1.18.1）
 
-> 狀態：**已隨 v1.18.1 正式部署**（2026-11-25；`97ced93`，Pages deployment `8040915692` success；ChatGPT 核准範圍；驗收 `design/phase7/verification/phase7-final/README.md`）。Phase 7 技術結案，進入日常維護（`docs/MAINTENANCE_BACKLOG.md`）；使用者實機驗收待完成。v1.18.1 發布前備份由使用者明確略過（單次例外）。
+> 狀態：**已隨 v1.18.1 正式部署**（2026-11-25；`97ced93`，Pages deployment `8040915692` success；ChatGPT 核准範圍；驗收 `design/phase7/verification/phase7-final/README.md`）。Phase 7 技術結案，進入日常維護（`docs/MAINTENANCE_BACKLOG.md`）；使用者實機驗收已於 2026-11-25 完成 9/9 PASS（`design/phase7/14-final-acceptance-report.md` §10），Phase 7 完整結案。v1.18.1 發布前備份由使用者明確略過（單次例外）。
 
 - 只修顯示、導覽與確認文字：P2-1 只差空白的名稱以 ␣⇥⍽↵ 標示（零件清單卡、詳細、無對應引用、刪除確認、D1 提示）；P2-2 跨頁快捷入口在資料與寫入 Session 就緒後經既有入口執行一次（不用計時器，登出／換帳號／載入失敗／雜湊改變時丟棄）；P3-1「N 顆陀螺套組」；P3-2 使用者可見名稱統一為「拆解紀錄」；P3-3 回退時原始表格回到所屬區塊；P3-4 手機工具列標籤不換行；P3-5 sheet 與視窗開啟時導覽 inert、刪除原因視窗 Tab 限制；P3-7 3on3 提示註明 B4 第 12 版與比對範圍。
 - 受保護區段有限例外：`deleteRow` 確認文字（A-09 `0bc3c60c31499a7c → 5260d10ffd5ebdf3`）；`collection-sync.js` 顯示用表名（整檔 `d427877d1f126014 → 0cda868c6585949c`）。刪除目標、D1 計算、交易、衝突、Session 不變。其餘核准雜湊、賽事端 S1～S6／T1～T17、`tournament-sync.js` 不變。
