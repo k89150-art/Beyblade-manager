@@ -146,6 +146,103 @@
 - 同時執行：以 `.competition-statistics-import.lock` 排他鎖互斥；中斷後殘留的鎖需人工確認後移除。
 - 測試：`tests/competition-statistics.test.mjs` 的 R3-1～R3-13 在獨立暫存目錄執行真實匯入器（`COMPETITION_IMPORT_FAULT` 僅供測試注入中斷，只在含 `.competition-import-test-workspace` 標記且不是 Git 檢出的暫存目錄生效；其他地方設定此變數會在寫入前直接停止）。
 
+### M-6 動態驗證（2026-12-06 M-6B 實作；2026-12-07 M-6B／R1／FINAL 主審 PASS，M-6C 正式提交）
+
+匯入器原本以照抄 2026-10-18 那一期的固定數字（5433、123/34/50/14、136 頁、998/510/535、特定零件名稱與 hash）驗證輸入，下一期資料一定會被拒絕。M-6B 改為三層驗證；R-1～R-6、鎖、`wx`、暫存檔＋比對＋改名的寫入段落**不變**（鎖段落只是縮排移入 `else` 分支，`git diff -w` 可核對）。
+
+- **第一層：規格與內部一致性（任何參數都不能放行）。**
+  - metadata 必填欄位、日期有效、`generatedAt` 等於檔名日期，所有日期不得晚於 `generatedAt`。
+  - `contentScope`、只接受已支援的 `schemaVersion`、未知的 `displayStatus`、統計狀態、身分狀態、型錄狀態一律拒絕。歷史上用過的值保持相容：Beywatch 無資料狀態有 `no_data`、`no_statistics`、`no_available_competition_statistics` 三種；輔助戰刃 category 有 `assistBlade`、`assist_blade` 兩種。
+  - 來源：MetaBeys 只接受 `https://www.metabeys.com`，Beywatch 只接受 `https://beywatch.gg`，Beywatch 頁面限 `/blades/<slug>`。主機名稱完全相等（不用包含或後綴比對），不得有連接埠或帳號；query string 可自由改變。列的 `source` 必須是 `MetaBeys`。
+  - 禁用欄位：規則與 `tests/retirement.test.mjs` 完全相同（測試會比對兩邊的正規式），只檢查欄位名稱，不檢查備註或名稱文字。只有快照列本身的來源 `rank` 可以使用這個名稱。
+  - MetaBeys：
+    - 四類固定，名次 1..n 連續且不重複，名稱不重複，出場次數是非負整數且依名次不增加；同次數並列時名次仍連續。
+    - 各類筆數等於 `collectionTotals`，`uniqueEvents`／`uniquePlayers` 不大於出場次數。
+    - Part Popularity 介於 0–100，且與「出場次數 ÷ 類別總數」的差不超過來源顯示精度的半個單位（例：顯示 2 位小數容許 ±0.005）。七份歷史快照實測的最大誤差為容許值的 0.998 倍。
+    - 只有完整配置口徑（`all_time_complete_combos`）要求上蓋、固鎖、軸心三類總數都等於 `leaderboardCompleteCombos`。輔助戰刃不要求，不強制 317 等於 318。
+    - Wheel 只能出現在輔助戰刃。`alias_exact` 必須以 `sourceAliasOf` 指向同類別的另一列；只有 `exact` 必須有 canonicalId，6 筆 `alias_exact` 本來就沒有。
+  - Beywatch：
+    - 頁面網址不重複。有統計的頁面要有百分比與 Top Cuts 數字；排名頁的名次為 1..N 各一次，未排名頁的名次為 null。
+    - 無資料頁的所有數值都是 null，所有列表都是空的。
+    - 明細列格式合法，`collectionTotals` 八個數字都等於實際計數。
+    - 既有 exact 頁面的 canonical 與中文名稱不得退步（原有檢查保留）。
+- **第二層：與綁定基準和歷史比對。** 只有在 D-016 綁定檢查（主資料 hash 等於紀錄、對應快照存在且 hash 相符）通過後，才以主資料的 `competitionStatistics` 作為比對基準。
+  - 需要分項確認的合法變化：
+    - MetaBeys 筆數減少（`--accept-count-decrease`）
+    - 出場總數或 `sourceTotals` 減少（`--accept-total-decrease`）
+    - 零件消失（`--accept-part-removal`）
+    - Beywatch 頁面消失（`--accept-source-page-removal`）
+    - `nameCatalog` 有任何變更（`--accept-name-catalog-change`）
+    - schemaVersion、口徑、來源網址或定義改變（`--accept-coverage-change`）
+  - Beywatch 明細列總數只回報、不設關卡。2026-09-20 固鎖列從 498 自然減為 497，回放時證實這是正常變化。
+  - Beywatch 頁面消失（頁面總數下降一定伴隨網址消失）需要 `--accept-source-page-removal`。原本有統計（ranked、unranked_or_insufficient_sample）的頁面變成合法的無資料狀態（三種歷史標籤皆可）時，需要 `--accept-coverage-change`。原本就無資料的頁面維持無資料，即使換了歷史標籤也不需要確認（M-6B-FINAL）。
+  - 身分保護（任何參數都不能放行），以「截至基準為止、所有已驗證快照中每筆紀錄最後一次出現的狀態」為準，因此暫時消失後重新出現的零件仍受保護：
+    - `exact` 只能維持 `exact`，或改為同一 canonical 的 `alias_exact`。
+    - `alias_exact` 的狀態、`sourceAliasOf`、canonical 都不得改變，22 筆 `alias_exact` 都受保護。
+    - 已確認型錄狀態（exact、alias_exact、model_verified_alias、user_confirmed、user_confirmed_alias）的中文名稱不得被改寫或取消確認。
+    - 不只看 `exactMatches` 總數。`identityReport.exactMatches` 與 `nameCatalog.matchCounts` 在歷史上已過時、無法重算，只驗證 `unresolvedCount` 等於列表長度。
+  - 本次不提供「已確認中文名稱更正」流程。
+- **第三層：CLI 與雜湊綁定。**
+  - `node scripts/import-competition-statistics.mjs <檔案> --check`：唯讀，不建立鎖或任何檔案。它和正式匯入跑同一套核心（同一個 `run()`，在寫入段落前停止），輸出 JSON 報告，內容包括：
+    - 輸入檔整檔的 SHA-256 與基準的 SHA-256
+    - 基準快照與各項日期
+    - 筆數與總數差異，以及新增、移除、重新出現的身分
+    - nameCatalog 差異
+    - 錯誤與需要的確認
+    - 預期結果：`created`、`recovered`、`unchanged`、`requires-acceptance`、`rejected` 或 `unstable`
+  - 鎖存在時，或檢查期間鎖、輸入、主資料、歷史目錄的檔名清單有任何改變時，結果無效。M-6B-FINAL 起，本次讀取的每份歷史快照內容（`SHA-256(JSON.stringify(整份快照))`）也會在輸出報告前重新讀取比對，內容改變、消失或無法讀取都標記為 `unstable`。
+  - 確認參數必須同時附上三個雜湊，並在鎖內重新計算比對：
+    - `--input-sha256`：輸入檔整檔位元組的 SHA-256。
+    - `--baseline-sha256`：主資料 `competitionStatistics` 的 SHA-256（意義不變，等於 `competitionStatisticsImport.sha256`）。
+    - `--history-sha256`（M-6B-FINAL 新增）：實際參與身分比對的歷史語料，也就是截至綁定基準為止的每份快照「檔名＋`competitionStatistics` 雜湊」清單的 SHA-256。待恢復的快照不在其中，所以正常的中斷恢復會沿用同一個值。
+  - 輸入的位元組、基準或任何一份較早的快照只要改變，就必須重新執行 `--check`。
+  - 只能給 `--check` 列出的確認，多給也會拒絕。未知、格式錯誤或重複的參數一律拒絕；沒有 `--force`、`--skip-validation`、`--accept-all` 或任何通用略過參數。
+  - 不帶參數的原本指令仍可使用，不需確認的週次直接匯入。
+  - SHA-256 只證明「確認的是同一個輸入檔、比對的是同一個基準與同一組歷史語料」，不證明資料正確，資料正確仍需第一層、第二層驗證與人工審查。歷史快照本身沒有另外保存的指紋，它們的真實性仍依賴 Git 追蹤與審查；`--history-sha256` 只保證從 `--check` 到匯入之間沒有改變。
+- **D-016 不變。**
+  - 相同內容重跑完全不寫入，帶確認參數時也拒絕，因為沒有需要確認的事項。
+  - 中斷恢復仍只在 R-6 的狀態下進行。恢復時與中斷那次比對同一個基準，所以要再給同樣的確認與雜湊，不會因為加了確認而改變恢復條件，也不會重寫快照。
+- **每週流程。**
+  1. 把新檔放在專案外，執行 `--check`。
+  2. 結果是 `created`：直接執行原本的指令。結果是 `requires-acceptance`：逐項審查 `requiredAcceptances`，確認是來源的真實變化後，以列出的確認加上三個雜湊執行。結果是 `rejected` 或 `unstable`：不得匯入，回報原因。
+  3. 完成後跑測試。
+- **測試解耦。**
+  - 內容斷言綁定不可變的 `2026-10-18` 快照（`PINNED_SNAPSHOT`）。
+  - 現行主資料的測試只驗證規格、一致性與 D-016 綁定，並以 `--check` 結果為 `unchanged` 為準。
+  - R3 測試的最新快照由歷史目錄推導，日期都相對於它計算。
+  - M6-1～M6-10 涵蓋：多週自然變化、第一層各類錯誤（每一種都加上全部確認參數再試一次）、合法格式不誤判與精度邊界、身分保護、身分重新出現、nameCatalog、確認參數與雜湊綁定、`--check` 唯讀與基準不穩定、確認後中斷恢復，以及七份快照依序回放。
+- **歷史限制（回放實測）。**
+  - 從 08-29 起依序回放，09-06～09-27 不需確認。
+  - 10-14 需要四項確認（筆數、總數、零件消失、口徑），但因 Samurai Sabre 的已確認中文名稱由「武士魂斬」（model_verified_alias）改為「武士星劍」（exact），被身分保護拒絕。當時那次更正是人工決定的；若日後再有同類更正，需另行授權更正流程。
+  - 以 10-14 為基準匯入 10-18 不需確認，結果與正式主資料的 hash 完全一致。
+  - 輔助戰刃 317 與 318 的差異原因仍未查明，維持不強制。
+- **M-6B-R1 補充（2026-12-07，未 commit）。**
+  - 主審確認：10-14 因 Samurai Sabre 已確認中文名稱變更而被拒，是身分保護的預期行為，不新增豁免或更正參數。
+  - 以完整七份歷史加上現行主資料為基準測試（M6-11），結果如下：
+    - 合法的新一期不受武士魂斬／武士星劍的歷史差異影響，因為比對的是每筆紀錄最後一次出現的狀態，也就是 10-18 的武士星劍。
+    - 改回舊名或改成其他名稱都會被拒絕。
+    - 其他身分的 exactMatches 增加，不能抵銷個別身分的退步。
+    - 10-14 消失的 Leon Claw（雄獅獵爪）與 Dot（exact D），重新出現時仍受保護。
+  - 中斷恢復：`--check` 會以綁定的主資料作為比較基準，待恢復的快照不會加入身分比對，所以原本需要的確認不會因此消失。即使待恢復的快照本身就是退步內容，恢復時仍會被已驗證的歷史拒絕（M6-12、M6-13）。
+  - 瀏覽器驗證工具 `scripts/verify-statistics-browser.mjs` 的預期值，改為由頁面自己載入、且有 D-016 綁定的主資料推導，不再寫死某一期的數值（M6-14）。
+- **M-6B-FINAL 補正（2026-12-07，未 commit）。**
+  - `--check` 會重新讀取本次讀過的每份歷史快照並比對內容指紋；確認參數另外綁定 `--history-sha256`（M6-15）。
+  - Beywatch 頁面從有統計變成無資料，需要 `--accept-coverage-change`（M6-16）。
+  - 唯讀預檢 `Downloads/beyblade_x_competition_statistics_2026-12-06.json`（SHA-256 `46431d3f…`）的結果是 `rejected`（2348 項錯誤）。這份檔案在相同 schemaVersion 下改了資料結構：
+    - 新增 `weeklySnapshots`、`quarantinedRows`、`catalogMasterData` 等欄位，內含大量 `rank`。
+    - 出現新的身分狀態 `exact_master_reference`，輔助戰刃的 category 改為 `assist`。
+    - 名次不連續，排名頁沒有名次，無資料頁仍有數值。
+    - `sourceSeparation` 多了欄位，`sourceTotals` 的欄位改變，三類總數不相等。
+  - 依停止條件，這份檔案不匯入。要調整規格或資料產生方式，需要另行授權。
+- **主審最終驗收與 M-6C／M-6D（2026-12-07）。**
+  - ChatGPT 主審判定 M-6B、M-6B-R1、M-6B-FINAL 皆 PASS。D-016 寫入保護、三重雜湊確認、Beywatch 覆蓋下降驗證皆接受。匯入器改善已完成，不再修改驗證規則。
+  - M-6C 是正式提交及發布核對。只提交匯入器、測試、瀏覽器驗證工具與文件，網站版本維持 v1.18.1。
+  - M-6D 是上游統計產出格式同步，以及首次真實資料匯入驗收，尚未開始。
+  - 2026-12-06 JSON 的預檢結果 `rejected` 是正常的 fail-closed 行為，該期匯入狀態為 HOLD。正式競賽統計尚未更新，最新正式統計快照仍為 2026-10-18。
+  - 決策：上游資料出現不支援的變化時，從上游產出流程修正，**不得**放寬匯入器的來源、身分或一致性驗證，不得允許未知 schemaVersion 或狀態值，不得新增強制匯入參數，也不得為特定一期資料加入例外。
+  - 原瀏覽器驗證工具沒有依原始執行方式（瀏覽器技能提供的 tab 物件）驗證。主審已接受替代證據，即以本機伺服器搭配內建瀏覽器的檢查，以及 Node 測試（M6-14）。
+  - M-6 整體維護事項尚未結案，要等 M-6D 首次真實資料匯入驗收完成。
+
 ## D-017：賽事並行寫入使用 Transaction 與單場賽事衝突檢查
 
 > 狀態：**已部署**。Phase 4B／4B-1 實作於 commit `4c6d090`（2026-10-30），已在 `origin/main`。2026-11-23 唯讀確認正式網站載入 `tournament.js?v=20261029-phase4b1`。Emulator 驗證紀錄見下方「驗證紀錄」。

@@ -35,6 +35,89 @@
 
 ## 最新紀錄
 
+### 2026-12-07 — Claude Code（M-6C：匯入器正式提交及發布核對）
+
+- 任務：ChatGPT 主審判定 M-6B、M-6B-R1、M-6B-FINAL 皆 PASS（D-016 寫入保護、三重雜湊確認、Beywatch 覆蓋下降驗證皆接受），授權正式提交這七個檔案並做發布核對。2026-12-06 真實資料匯入維持 HOLD。
+- 開始前基準：`main`＝`origin/main`＝`84767dd`，工作樹只有七個授權修改檔，匯入器 blob `67db1ea`，沒有鎖檔、暫存檔或 stash。
+- 本輪只更新四份文件的驗收與發布紀錄。匯入器、測試、瀏覽器驗證工具與 FINAL 測試時的內容一致，所以沿用 FINAL 的證據：516/516、81/81、retirement 12/12、validate、build、突變測試 7/7。
+- 決策：M-6C 是正式提交及發布核對；M-6D 是上游產出格式同步與首次真實資料匯入驗收。12-06 預檢 `rejected` 是正常的 fail-closed 行為。正式競賽統計尚未更新，最新快照仍為 2026-10-18。不支援的上游變化不得以放寬匯入器驗證解決。原瀏覽器工具沒有依原始方式驗證，主審已接受替代的瀏覽器與 Node 測試證據。
+- 網站：功能資源、SITE_VERSION（v1.18.1）、快取字串都沒有修改，所以不需要 Firestore 備份、正式業務資料測試或關閉 PWA。
+- 交接：上游匯入規格與 12-06 差異報告放在 repository 之外，不追蹤於 Git，供 ChatGPT 修正每週產出流程使用。
+- 未完成：M-6D。M-6 整體維護事項尚未結案。
+- Commit / Deploy：單一 commit 直接 push 至 `origin/main`（SHA 與 Pages 建置結果見結案回報，不預填於此）。
+
+### 2026-12-07 — Claude Code（M-6B-FINAL：最終有限補正與發布準備，未 commit）
+
+- 任務：主審條件式 PASS，只處理兩件事：`--check` 的歷史快照內容穩定性與確認綁定，以及 Beywatch 覆蓋下降的規則。
+- 開始前基準：`main`＝`origin/main`＝`84767dd`，7 個修改都還在，匯入器 blob `2eb9d53`，沒有鎖檔或暫存檔。
+- 匯入器修改：blob 由 `2eb9d53` 變為 `67db1ea`，R1→FINAL 共改了 32 行，都在 M-6 新增的程式內，D-016 寫入核心沒有變動，各區段雜湊與 R1 相同。修改內容：
+  - `runCheck()` 會重新讀取本次讀過的每份快照並比對 `documentSha256`。快照內容改變、消失或無法讀取時，結果標記為 `unstable`。
+  - 新增 `report.historySha256`，等於實際比對語料「檔名＋competitionStatistics 雜湊」清單的 SHA-256，待恢復的快照不在其中。確認參數必須加上 `--history-sha256`，並在鎖內重新比對。原本 `baselineSha256` 的意義不變。
+  - Beywatch 頁面從有統計變成無資料時，列入 `coverage-change`，同時在報告中新增 `pagesLosingStatistics`。
+- 測試：
+  - 新增 M6-15、M6-16，單檔 81/81，全部 23 檔 516/516，`tests/retirement.test.mjs` 12/12。
+  - validate、build、`node --check`、`git diff --check` 都 PASS。
+  - 突變測試：7 項全部被抓到。
+- 真實資料唯讀預檢：`C:\Users\阿傑\Downloads\beyblade_x_competition_statistics_2026-12-06.json`（23.4 MB）的結果是 `rejected`，因為資料結構不相容（細節見 D-016 的 FINAL 補正）。這份檔案沒有被複製或修改，專案也沒有寫入任何檔案。
+- 未改：主資料、七份快照、型錄、canonical、顯示程式、HTML、CSS、Rules、交易核心、版本。
+- Commit / Deploy：**未 commit、未 push、未部署**。真實資料不能匯入，需要主審決定下一步。
+
+### 2026-12-07 — Claude Code（M-6B-R1：補充審查證據與最終回歸，未 commit）
+
+- 任務：ChatGPT 主審對 M-6B 給了條件式 PASS。本次只補足安全證據、完整歷史基準的相容性測試，以及瀏覽器驗證工具寫死數值的問題。本次另外授權修改 `scripts/verify-statistics-browser.mjs`。
+- 開始前基準：`main`＝`origin/main`＝`84767dd`。M-6B 的 6 個修改都還在，沒有鎖檔或暫存檔。
+- 匯入器本輪沒有修改（blob 仍是 `2eb9d53`）。D-016 受保護區段已逐段比較，結果如下：
+  - 鎖的取得與清理：只有縮排不同。
+  - 讀取輸入：改為只讀一次位元組，以這份位元組計算 SHA-256，再解析 JSON。
+  - 相同內容的判定：多了兩行，「帶了確認參數就拒絕」與 `--check` 的回傳。
+  - 其餘區段逐位元相同：日期不回退、既有 exact 頁面、歷史目錄檢查、主資料與快照的綁定、R-2/R-3、快照 `wx` 建立與讀回、暫存檔比對後改名、非競賽欄位不變檢查。
+- 新增測試 M6-11～M6-14：
+  - 完整七份歷史下的新一期合成資料，以及 Samurai Sabre 的身分保護。
+  - 確認後中斷，再以 `--check` 與恢復匯入的交互情境。
+  - 待恢復的快照不能證明自己的身分。
+  - 瀏覽器工具的預期值改為由資料推導。
+- 測試清理：最後一項 R3 測試改為斷言失敗時也會清除本檔建立的暫存目錄，碰到唯讀檔也能清除。斷言本身沒有刪除，清理範圍也沒有擴大。
+- `scripts/verify-statistics-browser.mjs`：
+  - 分類筆數、Wizard Rod 的 Usage／1st Rate／Top Cuts、搜尋案例、搜尋結果下限，改由頁面載入且有 D-016 綁定的主資料推導。
+  - 新增排名與 Part Popularity 儲存格的逐列比對。
+  - 原有的 DOM、版面與格式斷言都保留；只有在資料的 Top 10 確實含有該零件時，才檢查那幾個特定零件。
+  - 工具本身需要瀏覽器技能提供的 tab 物件，本機沒有 Playwright 套件，所以未依原方式執行。我以內建瀏覽器開啟 `scripts/serve-site.mjs` 的本機預覽，用相同邏輯實測：桌面版 1024 寬、手機版 375×812 寬，結果 PASS，console 沒有錯誤。
+- 測試結果：
+  - 全部 23 檔 514/514，`tests/retirement.test.mjs` 12/12。
+  - validate PASS、build PASS（37 檔）、`node --check` PASS、`git diff --check` PASS。
+  - 本輪的針對性突變測試 8/8 被抓到。M-6B 的 20 項突變測試沿用，因為匯入器沒有修改。
+- 未改：主資料、七份快照、官方型錄、canonical、顯示程式、HTML、CSS、Rules、交易核心、網站版本。以 git blob 核對。
+- Commit / Deploy：**未 commit、未 push、未部署**，等待 ChatGPT 主審最終審查。
+
+### 2026-12-06 — Claude Code（M-6B：競賽統計匯入器動態驗證，未 commit）
+
+- 任務：依 M-6A 盤點與 ChatGPT 主審的有條件 PASS，把匯入器照抄 2026-10-18 單期數字的檢查（舊 L76–127），改為三層動態驗證，並讓測試不再綁定單一週次。規則細節見 `docs/PROJECT_DECISIONS.md` D-016「M-6 動態驗證」。
+- 開始前基準：`main`＝`origin/main`＝`84767dd`（`git ls-remote` 確認），工作樹乾淨，沒有鎖檔或暫存檔。
+- 修改檔案（共 5 個，都沒有新增正式檔案）：
+  - `scripts/import-competition-statistics.mjs`
+  - `tests/competition-statistics.test.mjs`
+  - `docs/PROJECT_DECISIONS.md`
+  - `docs/PROJECT_ARCHITECTURE.md`
+  - `docs/MAINTENANCE_BACKLOG.md`
+  - `AGENTS.md`、`README.md` 沒有提到匯入方法，所以未修改。
+- D-016 寫入核心：鎖（`wx`）、歷史檢查、去重與拒絕回退、R-6 恢復、快照 `wx` 建立並讀回、主資料暫存檔＋比對＋改名、非競賽欄位不變檢查都保持原樣。鎖段落只是縮排移入 `else` 分支，`git diff -w` 刪除的只有固定常數與讀輸入的兩行。新增的只有 `--check` 專用的中斷注入點 `pause-before-check-verify`，它同樣只在測試工作區生效。
+- 測試：
+  - 單檔 64 項增為 75 項（新增 M6-1～M6-10 等 11 項）。全部 23 檔為 510/510（歷史基準是 499/499），在本機 Node v24.18.0 執行。
+  - validate PASS、build PASS（37 檔）、`git diff --check` PASS、`node --check` PASS。
+  - 在全新 clone（`core.autocrlf=true`，快照以 CRLF 檢出）中單檔也是 75/75。
+  - 突變測試：在暫存 clone 中逐一關閉 20 項關鍵檢查，20 項全部被測試抓到。
+- 未執行：`scripts/verify-statistics-browser.mjs` 需要瀏覽器技能提供的 tab／viewport 物件，不能獨立執行。它內含某一期的固定值（各分類展開筆數 120/33/51/16、詳細頁 `62.0%`／`35.5%`／`5,987` 等），與現行 10-18 的 123/34/50/14 不符。依授權只回報、未修改。本次沒有改任何顯示程式或資料。Emulator 不需要。
+- 七份快照回放（暫存目錄）結果：
+  - 08-29～09-27 不需確認，寫出的快照與原檔文字相同。
+  - 10-14 需要四項確認，且因 Samurai Sabre 的已確認中文名稱被更正而遭拒絕（任何確認參數都不能放行）。
+  - 以 10-14 為基準匯入 10-18 不需確認，主資料 hash 等於正式值 `15e3250e…`。
+- 未改：主資料 JSON、七份歷史快照、型錄、canonical、顯示程式、HTML、CSS、Rules、Schema、交易核心、網站版本與快取字串。沒有讀寫正式 Firestore，也沒有用真實新資料匯入。暫存測試目錄與 scratch 複本都已清除。
+- 下一位注意：
+  - 每週更新先執行 `--check`。輔助戰刃 317 與 318 的差異仍未查明。
+  - 若再有已確認中文名稱的更正，需要另行授權更正流程（本次刻意不提供）。
+  - 若突變測試中途失敗，最後一項 R3 清理測試會先斷言再清除，可能在系統暫存目錄留下 `beyblade-r3-*`；這是既有設計，未改。
+- Commit / Deploy：**未 commit、未 push、未部署**，停在工作樹供 ChatGPT 主審審查。M-6C、正式統計更新與發布都未授權。
+
 ### 2026-12-06 — Claude Code（DOC-01：專案文件基準同步）
 
 - 任務：專案改為專案模式長期維護。新 ChatGPT 主審完成交接審查，接手驗收 **PASS**；Claude Code 先做唯讀接手盤點，結果 **PASS**。DOC-01 只授權同步四份文件（`README.md`、`docs/PROJECT_ARCHITECTURE.md`、`docs/PROJECT_DECISIONS.md`、本檔）。

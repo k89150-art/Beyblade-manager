@@ -130,7 +130,7 @@ Phase 7-4（D-024）在賽事頁加入顯示層，不新增寫入路徑：比賽
 ### 資料更新流程
 
 - **官方原裝配置**：每週檢查 TAKARA TOMY 官方型號、官方名稱與原裝零件，去重後與 `stock_products_AUTOFILL_SAFE_2026-07-29-v3.json` 及名稱基準對照。
-- **競賽統計**：獨立處理 MetaBeys 與 Beywatch 快照，保留歷史基準、來源時間、canonical 對應與現有 schema。`scripts/import-competition-statistics.mjs` 只能明確手動執行，不會在網站啟動或 build 時自動匯入；依 D-016 保留 `competition-statistics/` 內所有日期化快照，不刪除或覆寫既有快照。這些快照不被網站讀取，也不進入 `.site-build/`，但 legacy Pages 會公開提供 repository 內的檔案。
+- **競賽統計**：獨立處理 MetaBeys 與 Beywatch 快照，保留歷史基準、來源時間、canonical 對應與現有 schema。`scripts/import-competition-statistics.mjs` 只能明確手動執行，不會在網站啟動或 build 時自動匯入；依 D-016 保留 `competition-statistics/` 內所有日期化快照，不刪除或覆寫既有快照。M-6B（2026-12-06 實作，2026-12-07 主審 PASS，M-6C 正式提交）把原本照抄單一期數字的檢查改為三層驗證：第一層是規格與內部一致性，第二層是與綁定基準和已驗證歷史比對、保護已確認身分，第三層是 `--check` 唯讀預檢，加上綁定輸入、基準與歷史語料 SHA-256 的分項確認參數。寫入段落與 R-1～R-6 不變，細節見 D-016「M-6 動態驗證」。每週流程：先 `node scripts/import-competition-statistics.mjs <檔案> --check`，再依報告匯入。最新正式統計快照仍為 2026-10-18；2026-12-06 上游檔案預檢 `rejected`，需等 M-6D 上游格式同步。這些快照不被網站讀取，也不進入 `.site-build/`，但 legacy Pages 會公開提供 repository 內的檔案。
 - 兩條更新的週排程是 repository 之外的運作設定；本 repository 沒有對應的 schedule workflow。未經使用者授權，AI 不得重建、變更或執行排程。
 
 ## 5. Authentication 與 Firestore
