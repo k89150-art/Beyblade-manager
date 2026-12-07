@@ -665,12 +665,14 @@ test('R3-1 首次匯入：沒有歷史快照與匯入紀錄時建立快照並寫
   const dir=workspace({history:[],dbEdit:data=>{delete data.competitionStatistics;delete data.competitionStatisticsImport;}});
   const input=path.join(dir,'incoming',LATEST);
   fs.copyFileSync(path.join(HISTORY,LATEST),input);
+  // Expected content comes from the test input fixture itself (the newest snapshot), read before the import.
+  const expected=JSON.parse(fs.readFileSync(input,'utf8')).competitionStatistics;
   const result=runImport(dir,input);
   assert.equal(result.status,0,result.stderr);
   assert.equal(result.json.outcome,'created');
   assert.deepEqual(historyIn(dir),[LATEST]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,HISTORY,LATEST),'utf8')),JSON.parse(read(path.join(HISTORY,LATEST))));
-  assert.deepEqual(dbIn(dir).competitionStatistics,stats);
+  assert.deepEqual(dbIn(dir).competitionStatistics,expected);
   assert.equal(dbIn(dir).competitionStatisticsImport.sha256,db.competitionStatisticsImport.sha256,'same hash algorithm as the stored record');
   assertConsistent(dir);
   assertNoLeftovers(dir);
@@ -1370,6 +1372,11 @@ test('M6-10 七份歷史快照依序回放：一般週次不需確認；10-14 �
 // ===== M-6B-R1: the complete committed history as the comparison corpus. =====
 const ALL_SNAPSHOTS=fs.readdirSync(HISTORY).filter(name=>/^beyblade_x_competition_statistics_\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort();
 const historyDoc=name=>JSON.parse(read(path.join(HISTORY,name)));
+// The verified history an import compares against: every snapshot up to the
+// database-bound baseline (a pending recovery snapshot is never part of it).
+const BOUND_BASELINE=path.basename(ORIGINAL_DB.competitionStatisticsImport.baselineFile);
+const TRUSTED_HISTORY=ALL_SNAPSHOTS.filter(name=>name<=BOUND_BASELINE);
+const IMMUTABLE_HISTORY_DATES=['2026-08-29','2026-09-06','2026-09-13','2026-09-20','2026-09-27','2026-10-14','2026-10-18'];
 // A part that the source listed in an earlier snapshot comes back with no appearances yet.
 function relist(doc,category,row) {
   const mb=doc.competitionStatistics.metaBeys,rows=mb.categories[category],template=rows.at(-1);
@@ -1379,7 +1386,11 @@ function relist(doc,category,row) {
 }
 
 test('M6-11 完整七份歷史基準：現行主資料綁定有效；新一期合成資料不因武士魂斬／武士星劍歷史差異被誤拒，身分退步仍被拒絕', () => {
-  assert.equal(ALL_SNAPSHOTS.length,7);
+  // The seven immutable snapshots are always the start of the history, and the
+  // database is bound to its newest snapshot, so every snapshot is trusted.
+  assert.deepEqual(ALL_SNAPSHOTS.slice(0,IMMUTABLE_HISTORY_DATES.length).map(name=>name.slice(34,44)),IMMUTABLE_HISTORY_DATES);
+  assert.equal(BOUND_BASELINE,LATEST);
+  assert.deepEqual(TRUSTED_HISTORY,ALL_SNAPSHOTS);
   const dir=workspace({history:ALL_SNAPSHOTS});
   const before=state(dir);
   // The production database and its 2026-10-18 binding, checked against all seven snapshots.
@@ -1400,7 +1411,7 @@ test('M6-11 完整七份歷史基準：現行主資料綁定有效；新一期�
   assert.equal(check.json.expectedOutcome,'created');
   assert.deepEqual(check.json.errors,[]);
   assert.deepEqual(check.json.requiredAcceptances,[]);
-  assert.match(check.json.comparison,/identities from 7 verified snapshot\(s\)/);
+  assert.match(check.json.comparison,new RegExp(`identities from ${TRUSTED_HISTORY.length} verified snapshot\\(s\\)`));
   assert.deepEqual(state(dir),before,'--check wrote nothing');
   const refusals=[
     // The identity's current confirmed name is replaced, here by the older historical name.
@@ -1458,7 +1469,10 @@ test('M6-12 確認後中斷再恢復：--check 識別待恢復狀態，待恢復
   assert.equal(pendingCheck.json.baselineSha256,first.json.baselineSha256);
   assert.equal(pendingCheck.json.inputSha256,first.json.inputSha256);
   assert.equal(pendingCheck.json.historySha256,first.json.historySha256,'the pending snapshot is not part of the accepted history');
-  assert.match(pendingCheck.json.comparison,new RegExp(`against ${escapeRegExp(LATEST)}, identities from 7 verified snapshot`));
+  // The pending snapshot is in the directory but not in the accepted history:
+  // the count comes from the database-bound baseline, not from the directory.
+  assert.equal(historyIn(dir).length,TRUSTED_HISTORY.length+1);
+  assert.match(pendingCheck.json.comparison,new RegExp(`against ${escapeRegExp(LATEST)}, identities from ${TRUSTED_HISTORY.length} verified snapshot`));
   assert.deepEqual(pendingCheck.json.requiredAcceptances.map(item=>item.flag).sort(),flags);
   assert.ok(pendingCheck.json.identities.removed.includes('MetaBeys blades: Glary Valkyrie'));
   assert.equal(runCli(dir,[input,'--check',...bound(first.json,flags)]).json.expectedOutcome,'recovered');
@@ -1669,7 +1683,8 @@ test('M6-16 Beywatch 覆蓋下降：明細自然縮減不需確認；有統計�
   const removed=writeWeek(dir,latestDoc(),day(7),doc=>{const bw=doc.competitionStatistics.beywatch;bw.blades=bw.blades.filter(item=>item.url!=='https://beywatch.gg/blades/captain-america');bw.collectionTotals.sourceBladePages-=1;bw.collectionTotals.pagesWithoutStatistics-=1;}).file;
   const removedCheck=checkReport(dir,removed);
   assert.deepEqual(removedCheck.json.requiredAcceptances.map(item=>item.flag),['--accept-source-page-removal']);
-  assert.deepEqual(removedCheck.json.differences.beywatch.pages.count,[136,135]);
+  const pageCount=latestDoc().competitionStatistics.beywatch.blades.length;
+  assert.deepEqual(removedCheck.json.differences.beywatch.pages.count,[pageCount,pageCount-1]);
   assert.deepEqual(state(dir),before);
   // The correctly bound coverage acceptance imports.
   const accepted=writeWeek(dir,latestDoc(),day(7),doc=>{toNoData(doc,'antler');}).file;

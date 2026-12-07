@@ -35,6 +35,23 @@
 
 ## 最新紀錄
 
+### 2026-12-07 — Claude Code（M-6D／M-6D-R1／M-6D-FINAL：2026-12-07 競賽統計更新與 M-6 結案）
+
+- 任務：第一次以新版匯入器匯入真實資料，補正測試脫鉤，然後正式發布。主審判定 M-6D、M-6D-R1 都是 PASS。
+- 資料：
+  - 2026-12-07 候選檔（SHA-256 `88ed1205…`）以 `--accept-name-catalog-change` 搭配三重雜湊匯入，outcome 為 `created`，統計版本雜湊為 `176dd1b7…`。
+  - 新增快照 `competition-statistics/beyblade_x_competition_statistics_2026-12-07.json`，共八份快照。
+  - 原有七份快照及主資料非競賽欄位（雜湊 `3698dd4e…`）都沒有變動。重複執行 `--check` 結果為 `unchanged`。
+  - 研究檔、驗證報告與合成快照都不放入 repository。
+- 測試：
+  - `tests/competition-statistics.test.mjs` 補正五處寫死當期資料的斷言（R3-1、M6-11 兩處、M6-12、M6-16），改用 `TRUSTED_HISTORY`（截至主資料綁定基準的快照）推導預期值。
+  - 結果：完整 Node 回歸 516/516，競賽統計 81/81，retirement 12/12，validate 與 build PASS。
+  - 以 10-18、12-07、合成下一期跨期驗證，三者都是 81/81。
+  - 替代瀏覽器驗證 9/9；Metal Taper (MT) 的 warn 屬於既有的 fallback 行為。
+- 未改：匯入器（`67db1ea`）、網站功能程式、HTML、CSS、版本 v1.18.1、快取字串、型錄、canonical、Rules、交易核心。
+- 後續（P3）：部分合成測試依賴最新快照中特定零件的狀態（細節見 D-016 M-6D）。
+- Commit / Deploy：單一 commit 直接 push 至 `origin/main`。SHA、Pages 建置及線上核對結果見結案回報，此處不預填。
+
 ### 2026-12-07 — Claude Code（M-6C：匯入器正式提交及發布核對）
 
 - 任務：ChatGPT 主審判定 M-6B、M-6B-R1、M-6B-FINAL 皆 PASS（D-016 寫入保護、三重雜湊確認、Beywatch 覆蓋下降驗證皆接受），授權正式提交這七個檔案並做發布核對。2026-12-06 真實資料匯入維持 HOLD。
